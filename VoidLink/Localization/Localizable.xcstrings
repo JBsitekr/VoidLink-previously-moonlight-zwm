@@ -33480,7 +33480,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "- 터치패드: 노트북 터치패드처럼 조작해요. 두 번 탭하고 누른 채 끌기, 두 손가락 탭은 오른쪽 클릭, 두 손가락으로 밀면 스크롤이에요. 3D 게임에는 못 써요. 게임에는 마우스 패드 위젯을 쓰세요.\n\n- 터치패드 네이티브 모드: 터치패드 제스처를 그대로 넘겨요. Sunshine Foundation(Windows)이나 CanvasHost(macOS)만 지원해요.\n\n- 멀티 터치: PC를 태블릿처럼 써요. macOS에서는 CanvasHost에 시스템 버전 27.0 이상이 필요해요.\n\n- 단일 포인트 마우스: moonlight-iOS에서 온 원래 터치 방식이에요."
+            "value" : "- 터치패드: 노트북 터치패드처럼 조작해요. 두 번 탭하고 누른 채 끌기, 두 손가락 탭은 오른쪽 클릭, 두 손가락으로 밀면 스크롤이에요. 3D 게임에는 못 써요. 게임에는 마우스 패드 위젯을 쓰세요.\n\n- 터치패드 네이티브 모드: 터치패드 제스처를 그대로 넘겨요. Sunshine Foundation(Windows)이나 CanvasHost(macOS)만 지원해요.\n\n- 멀티 터치: 호스트를 태블릿처럼 써요. macOS에서는 CanvasHost에 시스템 버전 27.0 이상이 필요해요.\n\n- 단일 포인트 마우스: moonlight-iOS에서 온 원래 터치 방식이에요."
           }
         },
         "zh-Hans" : {
