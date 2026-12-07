@@ -8558,7 +8558,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "창에 잡힘"
+            "value" : "창 안에 고정"
           }
         },
         "zh-Hans" : {
@@ -9471,7 +9471,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "남은 ET 네트워크 연결 중..."
+            "value" : "남은 ET 네트워크 연결 중…"
           }
         },
         "zh-Hans" : {
@@ -9506,7 +9506,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ET 네트워크 연결 중..."
+            "value" : "ET 네트워크 연결 중…"
           }
         },
         "zh-Hans" : {
@@ -13917,7 +13917,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ET 오류 — 자동 복구 기다리는 중..."
+            "value" : "ET 오류 — 유휴 시 자동 복구 대기 중…"
           }
         },
         "zh-Hans" : {
@@ -13987,7 +13987,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ET 다시 연결 중..."
+            "value" : "ET 다시 연결 중…"
           }
         },
         "zh-Hans" : {
@@ -16632,7 +16632,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "설정으로 가기"
+            "value" : "설정으로 이동"
           }
         },
         "zh-Hans" : {
@@ -19944,7 +19944,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "- 창에 잡힘: 마우스 포인터가 앱 창 안에 갇혀요\n\n- 숨김: 로컬 마우스 포인터를 숨겨요.\n\n- 보이기: 지연이 덜 느껴지도록 로컬 마우스 포인터를 보여 줘요\n\n마우스로 시점을 돌리는 게임에서는 숨김/보이기를 고르지 마세요."
+            "value" : "- 창 안에 고정: 마우스 포인터가 앱 창 밖으로 나가지 않아요\n\n- 숨김: 로컬 마우스 포인터를 숨겨요.\n\n- 보이기: 지연이 덜 느껴지도록 로컬 마우스 포인터를 보여 줘요\n\n마우스로 시점을 돌리는 게임에서는 숨김/보이기를 고르지 마세요."
           }
         },
         "zh-Hans" : {
@@ -22269,7 +22269,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "끄기"
+            "value" : "끔"
           }
         },
         "zh-Hans" : {
@@ -24152,7 +24152,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "게임/화면 위젯 프로필 고르기"
+            "value" : "게임/화면 위젯 프로필 선택"
           }
         },
         "zh-Hans" : {
@@ -24181,7 +24181,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "프로필 고르기"
+            "value" : "프로필 선택"
           }
         },
         "zh-Hans" : {
@@ -26206,7 +26206,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "팁 보기"
+            "value" : "안내 보기"
           }
         },
         "zh-Hans" : {
@@ -28448,7 +28448,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "LAN 및 ET 호스트 찾는 중..."
+            "value" : "LAN 및 ET 호스트 찾는 중…"
           }
         },
         "zh-Hans" : {
@@ -28628,7 +28628,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "브러시 단축키 고르기"
+            "value" : "브러시 단축키 선택"
           }
         },
         "zh-Hans" : {
@@ -28686,7 +28686,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "지우개 단축키 고르기"
+            "value" : "지우개 단축키 선택"
           }
         },
         "zh-Hans" : {
@@ -30331,7 +30331,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "일부 ET 네트워크 다시 연결 중..."
+            "value" : "일부 ET 네트워크 다시 연결 중…"
           }
         },
         "zh-Hans" : {
@@ -30511,7 +30511,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "펜을 쥘 때 보낼 단축키 고르기"
+            "value" : "펜을 쥘 때 보낼 단축키 선택"
           }
         },
         "zh-Hans" : {
@@ -32603,7 +32603,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 기기가 주 화면이 돼요. 바탕화면 아이콘이 기본으로 여기에 나타나요."
+            "value" : "이 기기가 주 화면이 돼요. 바탕 화면 아이콘이 기본으로 여기에 나타나요."
           }
         },
         "zh-Hans" : {
@@ -32934,7 +32934,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "팁"
+            "value" : "안내"
           }
         },
         "zh-Hans" : {
@@ -35362,7 +35362,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "위젯 고르기"
+            "value" : "위젯 선택"
           }
         },
         "zh-Hans" : {
@@ -36205,7 +36205,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "시작 실패, 자동 복구 기다리는 중"
+            "value" : "시작 실패, 유휴 시 자동 복구 대기 중"
           }
         }
       }
@@ -36477,7 +36477,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "핵심 모듈 오류, 자동 복구 기다리는 중"
+            "value" : "핵심 모듈 오류, 유휴 시 자동 복구 대기 중"
           }
         }
       }
@@ -36647,7 +36647,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "유휴 상태가 되면 네트워크 복구"
+            "value" : "유휴 시 네트워크 복구 대기 중"
           }
         }
       }
@@ -36801,6 +36801,91 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "파일 이름 없음"
+          }
+        }
+      }
+    },
+    "Master Gain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Master Gain"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "전체 세기"
+          }
+        }
+      }
+    },
+    "Low Band (<200 Hz)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low Band (<200 Hz)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저음역 (<200 Hz)"
+          }
+        }
+      }
+    },
+    "High Band (>200 Hz)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High Band (>200 Hz)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고음역 (>200 Hz)"
+          }
+        }
+      }
+    },
+    "Transient Gain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transient Gain"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "타격감 세기"
+          }
+        }
+      }
+    },
+    "Sharpness" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sharpness"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선명도"
           }
         }
       }
