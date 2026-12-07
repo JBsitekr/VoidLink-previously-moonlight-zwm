@@ -12829,7 +12829,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "예: ctrl, lswheel, wasdpad..."
+            "value" : "예: ctrl, lswheel, wasdpad…"
           }
         },
         "zh-Hans" : {
@@ -14016,7 +14016,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "예: b, ctrl+b, alt+b ..."
+            "value" : "예: b, ctrl+b, alt+b …"
           }
         },
         "zh-Hans" : {
@@ -14045,7 +14045,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "예: e, ctrl+e, alt+e ..."
+            "value" : "예: e, ctrl+e, alt+e …"
           }
         },
         "zh-Hans" : {
@@ -16603,7 +16603,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TestFlight로 가기"
+            "value" : "TestFlight로 이동"
           }
         },
         "zh-Hans" : {
@@ -29750,7 +29750,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "십자키는 십자키처럼 생겨야 한다는 분이 있어서..."
+            "value" : "십자키는 십자키처럼 생겨야 한다는 분이 있어서…"
           }
         },
         "zh-Hans" : {
