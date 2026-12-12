@@ -7558,6 +7558,10 @@ private struct SettingsScrollViewResolver: UIViewRepresentable {
                 guard resolvedScrollView !== scrollView else { return }
                 detach()
                 resolvedScrollView = scrollView
+#if !os(tvOS)
+                // Tapping the top of the settings menu must preserve its scroll position.
+                scrollView.scrollsToTop = false
+#endif
                 scrollView.alwaysBounceHorizontal = false
                 scrollView.showsHorizontalScrollIndicator = false
                 scrollView.isDirectionalLockEnabled = true
@@ -8008,6 +8012,9 @@ extension SettingsViewController {
 
         if let scrollView = view as? UIScrollView {
             scrollView.isScrollEnabled = false
+#if !os(tvOS)
+            scrollView.scrollsToTop = false
+#endif
             NSLayoutConstraint.activate([
                 host.view.leadingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.leadingAnchor),
                 host.view.trailingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.trailingAnchor),
