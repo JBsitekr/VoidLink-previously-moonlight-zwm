@@ -1821,6 +1821,9 @@ final class SettingsSession: NSObject, ObservableObject {
     private var pendingInitialSettingsMenuOffsetRetryCount = 0
     private var pendingInitialSettingsMenuOffsetRetryScheduled = false
     fileprivate weak var presentingController: UIViewController?
+    fileprivate var tipDialog: TipDialogCoordinator? {
+        (presentingController as? SettingsViewController)?.tipDialog
+    }
     private var cachedDisplaySizes: [Int: CGSize] = [:]
     private var cachedSafeAreaSizes: [Int: CGSize] = [:]
     private weak var lastResolutionWindow: UIWindow?
@@ -2456,6 +2459,9 @@ final class SettingsSession: NSObject, ObservableObject {
                 range: 0...Double(settingsBitrateTable.count - 1),
                 valueText: { session, _ in session.bitrateText },
                 hasInfo: true,
+                continuousInteraction: SettingsContinuousInteractionDescriptor(
+                    onEnded: { session, _ in session.probeHighBitrate() }
+                ),
                 onNavigate: { $0.stepBitrate(forward: $1) }
             ),
             pickerItem(
@@ -2515,11 +2521,8 @@ final class SettingsSession: NSObject, ObservableObject {
                 },
                 hasInfo: true,
                 continuousInteraction: SettingsContinuousInteractionDescriptor(
-                    onBegan: { session, _ in
-                        session.handleInterpolationLevelEditingChanged(true)
-                    },
                     onEnded: { session, _ in
-                        session.handleInterpolationLevelEditingChanged(false)
+                        session.tipDialog?.probe(.interpolationResolution, in: session.presentingController)
                     }
                 )
             ),
@@ -2602,20 +2605,22 @@ final class SettingsSession: NSObject, ObservableObject {
                 hasInfo: true,
                 isGameProfileSetting: true,
                 onValueChanged: { session in
-                    GenericUtils.handleTouchModeChangingTip(in: session.presentingController)
+                    session.tipDialog?.probe(.touchMode, in: session.presentingController)
                 }
             ),
             pickerItem(
                 \.trackpadGestures,
-                 setValue: { session, model, newValue in
-                     model.value = newValue
-                     if newValue == TrackpadGestureMode.nativeTrackpad.rawValue {
-                         GenericUtils.handleFirstSettingNativeTrackpad(in: session.presentingController)
-                     }
-                 },
                 options: { $0.trackpadGestureOptions },
                 distribution: .proportionalToContent,
-                isVisible: {$0.itemRegistry.touchMode.value == TouchMode.relative.rawValue},
+                isVisible: { $0.itemRegistry.touchMode.value == TouchMode.relative.rawValue },
+                onValueChanged: { session in
+                    guard session.itemRegistry.trackpadGestures.value == TrackpadGestureMode.nativeTrackpad.rawValue else { return }
+                    session.tipDialog?.probe(
+                        .nativeTrackpad, in: session.presentingController,
+                        showsOpenURL: true, url: "nativeTrackpadHostLink".localized,
+                        urlButtonTitle: "Learn More".localized
+                    )
+                }
             ),
             sliderItem(
                 \.mousePointerVelocity,
@@ -2915,7 +2920,7 @@ final class SettingsSession: NSObject, ObservableObject {
                 distribution: .proportionalToContent,
                 hasInfo: true,
                 onValueChanged: { session in
-                    GenericUtils.handleControllerEmulationTip(in: session.presentingController)
+                    session.tipDialog?.probe(.controllerEmulation, in: session.presentingController)
                 }
             ),
             sliderItem(
@@ -2942,7 +2947,7 @@ final class SettingsSession: NSObject, ObservableObject {
                 hasInfo: true,
                 onValueChanged: { session in
                     guard session.itemRegistry.gyroMode.value != 0 else { return }
-                    GenericUtils.handleEmulatedGyroModeTip(in: session.presentingController)
+                    session.tipDialog?.probe(.emulatedGyro, in: session.presentingController)
                 }
             ),
             sliderItem(
@@ -3190,7 +3195,7 @@ final class SettingsSession: NSObject, ObservableObject {
                 hasInfo: true,
                 isGameProfileSetting: true,
                 onValueChanged: { session in
-                    GenericUtils.handleFirstReversingBarrelRoll(in: session.presentingController)
+                    session.tipDialog?.probe(.reverseBarrelRoll, in: session.presentingController)
                 }
             ),
             pickerItem(
@@ -3695,7 +3700,7 @@ final class SettingsSession: NSObject, ObservableObject {
                 hasInfo: true,
                 isGameProfileSetting: true,
                 onValueChanged: { session in
-                    GenericUtils.handleTouchModeChangingTip(in: session.presentingController)
+                    session.tipDialog?.probe(.touchMode, in: session.presentingController)
                 }
             ),
             toggleItem(
@@ -3854,6 +3859,7 @@ final class SettingsSession: NSObject, ObservableObject {
     // MARK: - Shared item interaction runtime
 
     fileprivate func sliderTouchEditingChanged(_ item: SettingsItemDescriptor, editing: Bool) {
+        if editing { tipDialog?.dismiss() }
         guard let interaction = item.continuousInteraction else { return }
         controllerContinuousInteractionEndTasks[item.id]?.cancel()
         controllerContinuousInteractionEndTasks[item.id] = nil
@@ -3884,11 +3890,16 @@ final class SettingsSession: NSObject, ObservableObject {
 
         controllerContinuousInteractionEndTasks[item.id]?.cancel()
         let itemID = item.id
+        let tipRevision = tipDialog?.dismissalRevision
         let workItem = DispatchWorkItem { [weak self] in
             guard let self,
                   self.activeContinuousInteractionSources[itemID] == .controller else { return }
             self.activeContinuousInteractionSources[itemID] = nil
             self.controllerContinuousInteractionEndTasks[itemID] = nil
+            // A delayed tip must not replace a newer selection or reopen a closed menu.
+            if itemID == .bitrate || itemID == .interpolationLevel {
+                guard self.tipDialog?.dismissalRevision == tipRevision else { return }
+            }
             interaction.onEnded?(self, .controller)
         }
         controllerContinuousInteractionEndTasks[itemID] = workItem
@@ -4226,7 +4237,7 @@ final class SettingsSession: NSObject, ObservableObject {
             self.customWidth = min(maximum, max(256, width))
             self.customHeight = min(maximum, max(256, height))
             self.itemRegistry.usesCustomResolution.value = true
-            self.updateBitrateForCurrentResolutionAndFrameRate()
+            self.updateBitrateForCurrentResolutionAndFrameRate(probeTip: false)
             self.showCustomResolutionWarning()
         })
         presentingController?.present(alert, animated: true)
@@ -4238,7 +4249,9 @@ final class SettingsSession: NSObject, ObservableObject {
             message: "Custom resolutions are not officially supported by GeForce Experience, so it will not set your host display resolution. You will need to set it manually while in game.\n\nResolutions that are not supported by your client or host PC may cause streaming errors.".localized,
             preferredStyle: .alert
         )
-        warning.addAction(UIAlertAction(title: "OK".localized, style: .default))
+        warning.addAction(UIAlertAction(title: "OK".localized, style: .default) { [weak self] _ in
+            self?.probeHighBitrate()
+        })
         presentingController?.present(warning, animated: true)
     }
 
@@ -4267,7 +4280,7 @@ final class SettingsSession: NSObject, ObservableObject {
         itemRegistry.framePacing.value = value
         if value == FramePacingMode.interpolation.rawValue {
             retreatFrameRateFromDisabledLastOptionIfNeeded()
-            GenericUtils.handleFrameInterpolationPixelFormatTip(in: presentingController)
+            tipDialog?.probe(.interpolationPixelFormat, in: presentingController)
         }
     }
 
@@ -4276,17 +4289,12 @@ final class SettingsSession: NSObject, ObservableObject {
               let maximumSelectableIndex = frameRatePicker.maximumSelectableIndex,
               frameRatePicker.selectedIndex > maximumSelectableIndex else { return }
         _ = frameRatePicker.setSelectedIndex(maximumSelectableIndex)
-        updateBitrateForCurrentResolutionAndFrameRate()
+        updateBitrateForCurrentResolutionAndFrameRate(probeTip: false)
     }
 
     func handleFramePacingDisabledOptionTap(_ value: Int) {
         guard value == FramePacingMode.interpolation.rawValue else { return }
         _ = GenericUtils.handleFrameInterpolationAvailabilityTip(in: presentingController)
-    }
-
-    func handleInterpolationLevelEditingChanged(_ editing: Bool) {
-        guard !editing else { return }
-        GenericUtils.handleFrameInterpolationResolutionTip(in: presentingController)
     }
 
     func setBitrateSliderPosition(_ value: Double) {
@@ -4296,7 +4304,11 @@ final class SettingsSession: NSObject, ObservableObject {
         itemRegistry.bitrate.value = settingsBitrateTable[Int(clampedPosition)]
     }
 
-    func updateBitrateForCurrentResolutionAndFrameRate() {
+    private func probeHighBitrate() {
+        tipDialog?.probeHighBitrate(itemRegistry.bitrate.value, in: presentingController)
+    }
+
+    func updateBitrateForCurrentResolutionAndFrameRate(probeTip: Bool = true) {
         let dimensions = resolveVideoResolution().streamDimensions
         let fps = Double(itemRegistry.frameRate.value)
         let frameRateFactor = (fps <= 60 ? fps : sqrt(fps / 60) * 60) / 30
@@ -4306,6 +4318,7 @@ final class SettingsSession: NSObject, ObservableObject {
         let defaultBitrate = (resolutionFactor * frameRateFactor).rounded() * 1000
         let bitrate = min(defaultBitrate, 100_000)
         setBitrateSliderPosition(Double(settingsBitrateIndex(for: bitrate)))
+        if probeTip { probeHighBitrate() }
     }
 
     private func defaultBitrateResolutionFactor(pixels: Int) -> Double {
@@ -4341,6 +4354,7 @@ final class SettingsSession: NSObject, ObservableObject {
     }
 
     func toggleSection(identifier: String) {
+        tipDialog?.dismiss()
         let nextValue = !(sectionFoldStates[identifier] ?? true)
         sectionFoldStates[identifier] = nextValue
         sectionControlInteractionDisabledIDs.remove(identifier)
@@ -5061,18 +5075,13 @@ final class SettingsSession: NSObject, ObservableObject {
         settings.sendDummyEvent = itemRegistry.sendDummyEvent.value
 
         dataManager.saveData()
-
-        if itemRegistry.bitrate.value >= 50_000 {
-            GenericUtils.handleFirstSettingHighBitrate(in: presentingController) {
-                if AlertControllerUtil.actionCancelled {
-                    PublicUtils.openUrl("awdlTipLink".localized)
-                }
-            }
-        }
     }
 
-    fileprivate func markGameProfileItemChanged(_ item: SettingsItemDescriptor) {
+    fileprivate func changeSetting(_ item: SettingsItemDescriptor, apply: () -> Void) {
+        tipDialog?.dismiss()
+        apply()
         if item.isGameProfileSetting { isGameProfileModified = true }
+        item.onValueChanged?(self)
     }
 
     private var settingsExpandedInStreamView: Bool {
@@ -5624,6 +5633,7 @@ final class SettingsSession: NSObject, ObservableObject {
     }
 
     func setMenuMode(_ newMode: SettingsMenuMode) {
+        tipDialog?.dismiss()
         stopFavoriteAutoscroll()
         ControllerNavigator.settingsSectionNavigationHoldActive = false
         menuMode = newMode
@@ -5639,6 +5649,7 @@ final class SettingsSession: NSObject, ObservableObject {
     }
 
     func requestAddFavorite(for id: SettingsItemID, anchorRect: CGRect) {
+        tipDialog?.dismiss()
         guard menuMode == .all,
               let identifier = favoriteIdentifier(for: id),
               let presentingController,
@@ -5977,6 +5988,7 @@ final class SettingsSession: NSObject, ObservableObject {
     }
 
     func showInfo(for id: SettingsItemID, isGameProfileSetting: Bool = false) {
+        tipDialog?.dismiss()
         let content = settingsLegacyHelpByStackIdentifier[id.rawValue]
         guard content != nil || isGameProfileSetting else { return }
         var message: String
@@ -6336,17 +6348,15 @@ final class SettingsSession: NSObject, ObservableObject {
                 applyPickerValue(newValue, for: item)
             }
         case let .toggle(value, setValue):
-            setValue(self, !value(self))
-            markGameProfileItemChanged(item)
-            item.onValueChanged?(self)
+            changeSetting(item) { setValue(self, !value(self)) }
         case let .slider(value, setValue, range, _):
-            if let onNavigate = item.onNavigate {
-                onNavigate(self, forward)
-            } else {
-                setValue(self, SettingsSlider.controllerValue(value(self), in: range, forward: forward))
+            changeSetting(item) {
+                if let onNavigate = item.onNavigate {
+                    onNavigate(self, forward)
+                } else {
+                    setValue(self, SettingsSlider.controllerValue(value(self), in: range, forward: forward))
+                }
             }
-            markGameProfileItemChanged(item)
-            item.onValueChanged?(self)
             sliderControllerValueChanged(item)
         }
     }
@@ -6392,9 +6402,7 @@ final class SettingsSession: NSObject, ObservableObject {
             item.previousSelectedIndex?(self)?.wrappedValue = previousIndex
         }
 
-        setValue(self, newValue)
-        markGameProfileItemChanged(item)
-        item.onValueChanged?(self)
+        changeSetting(item) { setValue(self, newValue) }
     }
 
     var highlightedSettingIsSlider: Bool {
@@ -7010,7 +7018,10 @@ private struct SettingsCatalogItemView: View {
                     isUserInteractionEnabled: isUserInteractionEnabled,
                     widthDistribution: distribution,
                     onDisabledOptionTapped: item.onDisabledOptionTapped.map { callback in
-                        { callback(store, $0) }
+                        { value in
+                            store.tipDialog?.dismiss()
+                            callback(store, value)
+                        }
                     },
                     onSelectionChanging: { previousIndex, newValue in
                         store.applyPickerValue(
@@ -7046,9 +7057,7 @@ private struct SettingsCatalogItemView: View {
                 }
                 SettingsSlider(
                     value: Binding(get: { value(store) }, set: { newValue in
-                        setValue(store, newValue)
-                        store.markGameProfileItemChanged(item)
-                        item.onValueChanged?(store)
+                        store.changeSetting(item) { setValue(store, newValue) }
                         store.sliderTouchValueChanged(item)
                     }),
                     in: range,
@@ -7083,9 +7092,7 @@ private struct SettingsCatalogItemView: View {
                         .minimumScaleFactor(0.5)
                     Spacer(minLength: 0)
                     SettingsToggle(isOn: Binding(get: { value(store) }, set: { newValue in
-                        setValue(store, newValue)
-                        store.markGameProfileItemChanged(item)
-                        item.onValueChanged?(store)
+                        store.changeSetting(item) { setValue(store, newValue) }
                     }),
                     isEnabled: isEnabled,
                     isUserInteractionEnabled: isUserInteractionEnabled,
@@ -8052,6 +8059,7 @@ extension SettingsViewController {
     }
 
     @objc func refreshSwiftUISettingsGeometry() {
+        tipDialog.refreshPlacement()
         swiftUISettingsStore?.refreshResolutionGeometry()
         updateSwiftUIContentInsets()
         swiftUISettingsStore?.refreshSectionHitTestingAfterGeometryChange()
@@ -8066,7 +8074,9 @@ extension SettingsViewController {
     }
 
     @objc func persistSwiftUISettings() {
-        swiftUISettingsStore?.persistSettings()
+        guard let store = swiftUISettingsStore else { return }
+        store.persistSettings()
+        tipDialog.probeHighBitrate(store.itemRegistry.bitrate.value, in: self, afterClose: true)
     }
 
     @objc func persistSwiftUIGameProfileSettings() {
