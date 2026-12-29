@@ -10,7 +10,8 @@ codesign -s - out/$1/T.app; }
 mk old IMEHelper.old.swift ""; mk new ../VoidLink/Input/IMEHelper.swift "-D FIXED"
 for kind in 'iPhone' 'iPad'; do
   U=$(xcrun simctl list devices available | grep "$kind" | grep -oE '[0-9A-F-]{36}' | head -1)
-  xcrun simctl boot $U; xcrun simctl bootstatus $U >/dev/null; open -a Simulator --args -CurrentDeviceUDID $U || true; sleep 15
-  for v in old new; do echo "=== $kind $v"; xcrun simctl install $U out/$v/T.app; ( xcrun simctl launch --console-pty $U test.sim.$v & P=$!; sleep 90; kill $P 2>/dev/null ) | grep SIM || true; done
-  xcrun simctl shutdown $U
+  xcrun simctl boot $U; xcrun simctl bootstatus $U >/dev/null; open -a Simulator --args -CurrentDeviceUDID $U || true; sleep 60
+  for v in old new; do echo "=== $kind $v"; xcrun simctl install $U out/$v/T.app; ( xcrun simctl launch --console-pty $U test.sim.$v & P=$!; for i in $(seq 180); do kill -0 $P 2>/dev/null || break; sleep 1; done; kill $P 2>/dev/null ) | grep SIM || true; done
+  [ "$kind" = iPhone ] && bash ui.sh $U || true
+  xcrun simctl shutdown $U || true
 done

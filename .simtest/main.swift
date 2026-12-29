@@ -23,18 +23,28 @@ class StreamVC: UIViewController {
         field.addTarget(self, action: #selector(changed), for: .editingChanged)
         for (n, t) in [(UIResponder.keyboardWillShowNotification, "willShow"), (UIResponder.keyboardWillHideNotification, "willHide"), (UIResponder.keyboardWillChangeFrameNotification, "willChangeFrame")] {
             NotificationCenter.default.addObserver(forName: n, object: nil, queue: nil) { note in
-                log("  \(t) end=\(note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] ?? "-") firstResponder=\(self.field.isFirstResponder)") }
+                log("  \(t) end=\(note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] ?? "-") firstResponder=\(self.field.isFirstResponder)")
+                if t == "willHide", self.field.superview != nil { self.field.resignFirstResponder(); self.field.removeFromSuperview(); log("  app closed the keyboard") } }
         }
     }
     override func viewWillTransition(to size: CGSize, with c: UIViewControllerTransitionCoordinator) {
         log("  viewWillTransition \(size)"); announced = size.width > size.height
         super.viewWillTransition(to: size, with: c)
-        c.animate(alongsideTransition: nil) { _ in after(0.05) { log("  settled+50ms (app rebuilds input field here) firstResponder=\(self.field.isFirstResponder)") } }
+        c.animate(alongsideTransition: nil) { _ in after(0.05) { log("  settled+50ms (app rebuilds input field here) firstResponder=\(self.field.isFirstResponder) inView=\(self.field.superview != nil)") } }
     }
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews(); let l = view.bounds.width > view.bounds.height
         if let p = lastLandscape, p != l { log("  layout orientation changed to \(view.bounds.size) announcedByTransition=\(announced == l)") }
         lastLandscape = l
+    }
+    func open() { view.addSubview(field); IMEHelper.resetTextField(field); field.becomeFirstResponder() }
+    let out = UILabel(), tab = UIButton(type: .system)
+    func uiTest() {
+        out.frame = CGRect(x: 10, y: 180, width: 380, height: 60); out.accessibilityIdentifier = "out"; out.numberOfLines = 0; out.text = "-"
+        tab.frame = CGRect(x: 10, y: 110, width: 200, height: 50); tab.setTitle("SENDTAB", for: .normal)
+        tab.addAction(UIAction { [weak self] _ in self?.otherInput("TAB") }, for: .touchDown)
+        view.addSubview(out); view.addSubview(tab); IMEHelper.resetTextField(field); field.becomeFirstResponder()
+        Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { _ in lock.lock(); self.out.text = "sent: " + sent.joined(separator: " | "); lock.unlock() }
     }
     func type(_ s: String) { field.insertText(s) }
     func rotate(_ m: UIInterfaceOrientationMask) { view.window!.windowScene!.requestGeometryUpdate(.iOS(interfaceOrientations: m)) { log("  rotate error \($0)") } }
@@ -58,7 +68,8 @@ class Scene: UIResponder, UIWindowSceneDelegate {
     func scene(_ s: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         let w = UIWindow(windowScene: s as! UIWindowScene), v = StreamVC()
         w.rootViewController = UINavigationController(rootViewController: v); w.makeKeyAndVisible(); window = w
-        var t = 2.0
+        if CommandLine.arguments.contains("-uitest") { after(1) { v.uiTest() }; return }
+        var t = 5.0
         func step(_ wait: Double, _ f: @escaping () -> Void) { after(t, f); t += wait }
         step(2) { log("OPEN KEYBOARD"); IMEHelper.resetTextField(v.field); _ = v.field.becomeFirstResponder(); let b = InputAccessoryBar(frame: CGRect(x: 0, y: 0, width: 100, height: 44)); v.field.inputAccessoryView = b; v.field.reloadInputViews() }
         step(1.5) { _ = v.take(); v.type("안"); v.type("녕"); v.otherInput("TAB") }
@@ -74,12 +85,13 @@ class Scene: UIResponder, UIWindowSceneDelegate {
         step(0) { log("T5 안+Return: \(v.take())") }
         step(1) { UserDefaults.standard.set(true, forKey: "hangulViaHostIME"); IMEHelper.resetTextField(v.field); _ = v.take(); v.type("녕"); v.otherInput("TAB") }
         step(0) { log("T6 host-IME 녕+TAB: \(v.take())"); UserDefaults.standard.set(false, forKey: "hangulViaHostIME") }
-        step(4) { log("ROTATE landscape, keyboard open"); v.rotate(.landscapeRight) }
-        step(4) { log("ROTATE portrait, keyboard open"); v.rotate(.portrait) }
+        step(8) { log("ROTATE landscape, keyboard open"); v.rotate(.landscapeRight) }
+        step(5) { log("REOPEN"); v.open() }
+        step(8) { log("ROTATE portrait, keyboard open"); v.rotate(.portrait) }
         step(2) { log("CLOSE"); v.field.resignFirstResponder() }
-        step(2) { log("PRESENT fullscreen"); let f = Full(); f.modalPresentationStyle = .fullScreen; v.present(f, animated: false) }
-        step(4) { log("ROTATE landscape under fullscreen"); v.rotate(.landscapeRight); v.presentedViewController?.view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) }
-        step(3) { log("DISMISS"); v.dismiss(animated: false) }
+        step(4) { log("PRESENT fullscreen"); let f = Full(); f.modalPresentationStyle = .fullScreen; v.present(f, animated: false) }
+        step(8) { log("ROTATE landscape under fullscreen"); v.rotate(.landscapeRight); v.presentedViewController?.view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) }
+        step(6) { log("DISMISS"); v.dismiss(animated: false) }
         step(0) { log("FINAL stream size \(v.view.bounds.size)"); exit(0) }
     }
 }

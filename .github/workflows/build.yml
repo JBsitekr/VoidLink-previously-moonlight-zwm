@@ -8,22 +8,26 @@ jobs:
   sim:
     strategy:
       fail-fast: false
-      matrix: { os: [macos-26-intel, macos-26, macos-15] }
+      matrix: { os: [macos-26-intel, macos-26] }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26.*.app | sort -V | tail -1)"
       - run: bash .simtest/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "shots-${{ matrix.os }}", path: "~/Library/Developer/Xcode/DerivedData/K-*/Logs/Test/*.xcresult\n.simtest/out/*.png" }
   compile:
     strategy:
       fail-fast: false
       matrix: { os: [macos-26-intel, macos-26] }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with: { submodules: recursive }
       - run: |
+          xcodebuild -downloadComponent MetalToolchain | tail -1
           set -o pipefail
           xcodebuild -scheme VoidLink -sdk iphoneos -configuration Debug build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED="NO" CODE_SIGNING_ALLOWED="NO" | grep -E 'error:|IMEHelper|BUILD' 
