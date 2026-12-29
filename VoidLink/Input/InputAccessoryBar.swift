@@ -272,6 +272,7 @@ private final class InputAccessoryCapsuleButton: UIButton {
 
     private func beginPressSequence() {
         TipDialogCoordinator.probeStream(.softKeyboardToolbar, in: StreamFrameViewController.sharedInstance())
+        IMEHelper.commitHangul()
 
         isLogicallyPressed = isTapToToggleMode ? !isLogicallyPressed : true
         if isTapToToggleMode {

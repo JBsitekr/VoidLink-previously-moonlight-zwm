@@ -26,6 +26,7 @@ final class IMEHelper: NSObject {
     private static var hostComposingKey: UInt8 = 0
 
     private static let hangulFlushDelay: TimeInterval = 0.8
+    private static weak var typingField: UITextField?
     // When on, Hangul goes out as 2-set (두벌식) key presses and the host's own Korean IME
     // composes it, so nothing has to be erased and retyped. The host IME must be in Hangul mode.
     private static let hangulViaHostIMEDefaultsKey = "hangulViaHostIME"
@@ -65,18 +66,24 @@ final class IMEHelper: NSObject {
         field.resignFirstResponder()
         field.removeFromSuperview()
         #else
-        // Commit any in-progress IME composition and send it before the Return key
-        if field.markedTextRange != nil {
-            field.unmarkText()
-        }
-        flushHangul(field)
-        setHostComposing(false, for: field)
+        commit(field)
         textQueue(for: field).async {
             sendUnmodifiedKey(0x0D)
         }
-        resetTextField(field)
         #endif
         return false
+    }
+
+    /// Call on the main thread before other input (toolbar key, touch, widget) goes to the host. That input can
+    /// move the host's caret, so the held-back syllable has to arrive first and later typing must not rewrite it.
+    @objc static func commitHangul() {
+        #if !os(tvOS)
+        guard let field = typingField, field.isFirstResponder,
+              let last = composedCharacters(field.text ?? "").last, isHangul(last) else { return }
+        commit(field)
+        // shortcut: waits for queued keys (up to 50 ms each with the host IME), use a shared send queue if that is ever felt
+        textQueue(for: field).sync {}
+        #endif
     }
 
     @objc(didEndEditing:)
@@ -98,11 +105,22 @@ final class IMEHelper: NSObject {
     @objc(handleEditingChanged:)
     static func handleEditingChanged(_ field: UITextField) {
         #if !os(tvOS)
+        typingField = field
         processText(field, flushing: false)
         #endif
     }
 
     #if !os(tvOS)
+    // Send everything typed so far, including any in-progress composition, and start over
+    private static func commit(_ field: UITextField) {
+        if field.markedTextRange != nil {
+            field.unmarkText()
+        }
+        flushHangul(field)
+        setHostComposing(false, for: field)
+        resetTextField(field)
+    }
+
     private static func flushHangul(_ field: UITextField) {
         cancelPendingFlush(for: field)
         processText(field, flushing: true)

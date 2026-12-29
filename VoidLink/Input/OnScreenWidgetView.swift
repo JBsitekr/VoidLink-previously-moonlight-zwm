@@ -839,6 +839,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
     private var touchTapTimeInterval: TimeInterval
     private var touchTapTimeStamp: TimeInterval
     private var QUICK_TAP_TIME_INTERVAL = 0.2
+    private var clickReleaseTime: CFTimeInterval = 0
     @objc public var stickIndicatorOffset: CGFloat = 120 {
         didSet {
             if self.isDisplacementBasedStickPad {
@@ -2747,6 +2748,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
     private func sendLongMouseLeftButtonClickEvent(onboardingSession: UInt64?) {
         DispatchQueue.global(qos: .userInteractive).async {
             guard self.withMousepadOnboardingSession(onboardingSession, perform: {
+                self.clickReleaseTime = CACurrentMediaTime() + self.QUICK_TAP_TIME_INTERVAL
                 LiSendMouseButtonEvent(CChar(BUTTON_ACTION_PRESS), BUTTON_LEFT)
             }) else { return }
             DispatchQueue.global().asyncAfter(deadline: .now() + self.QUICK_TAP_TIME_INTERVAL) {
@@ -3604,6 +3606,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        IMEHelper.commitHangul()
         self.touchBegan = true
         self.directionPadTouchBegan = true
         self.firstTouchMoved = false
@@ -7092,7 +7095,7 @@ extension OnScreenWidgetView {
               let holdDuration = MousepadOptions.longPressDuration(for: self) else { return }
         // Keep the double-tap flag for the normal second click on lift, but don't
         // carry the first click's held button into pointer movement.
-        if quickDoubleTapDetected {
+        if quickDoubleTapDetected || CACurrentMediaTime() < clickReleaseTime {
             LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), BUTTON_LEFT)
         }
         let hold = MousepadHold(touch)
@@ -7324,12 +7327,14 @@ extension OnScreenWidgetView {
             label.numberOfLines = 0
             let slider = UISlider()
             slider.minimumValue = 0
-            slider.maximumValue = maximumSensitivity
+            slider.maximumValue = max(maximumSensitivity, Float(value))
             slider.value = Float(value)
+            var sensitivityChanged = false
             slider.accessibilityLabel = title
             label.text = LocalizationHelper.localizedString(forKey: "Sensitivity: %.2f", slider.value)
             slider.addAction(UIAction { [weak self, weak slider] _ in
                 guard let slider else { return }
+                sensitivityChanged = true
                 label.text = LocalizationHelper.localizedString(forKey: "Sensitivity: %.2f", slider.value)
                 self?.apply(CGFloat(slider.value))
             }, for: .valueChanged)
@@ -7376,13 +7381,14 @@ extension OnScreenWidgetView {
             save.addAction(UIAction { [weak self] _ in
                 guard let self else { return }
                 let value = CGFloat(slider.value)
-                guard self.save(value) else {
+                // Saving writes one value to both axes, so leave them alone unless the slider was used.
+                guard !sensitivityChanged || self.save(value) else {
                     label.text = "Could not save mouse sensitivity.".localized
                     return
                 }
                 UserDefaults.standard.set(picker.selectedSegmentIndex == 1, forKey: MousepadDrag.longPressKey)
                 UserDefaults.standard.set(Double(duration.value), forKey: MousepadDrag.durationKey)
-                self.apply(value)
+                if sensitivityChanged { self.apply(value) }
                 self.originalMousepadSensitivity = nil
                 self.dismiss()
             }, for: .touchUpInside)

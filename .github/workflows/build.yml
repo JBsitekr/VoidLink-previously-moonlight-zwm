@@ -7,7 +7,8 @@ on:
 jobs:
   build:
     name: Build VoidLink IPA
-    runs-on: macos-latest
+    # arm64 runners were often never assigned; the Intel image needs the Metal toolchain downloaded
+    runs-on: macos-26-intel
 
     steps:
       - name: Checkout
@@ -18,6 +19,7 @@ jobs:
 
       - name: Build VoidLink
         run: |
+          xcodebuild -downloadComponent MetalToolchain
           xcodebuild -verbose -scheme VoidLink -sdk iphoneos -configuration Debug archive -archivePath $PWD/build/VoidLink.xcarchive CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED="NO" CODE_SIGN_ENTITLEMENTS="" CODE_SIGNING_ALLOWED="NO"
           mkdir -p ./build/IPA && mkdir -p ./build/IPA/Payload
           cp -r ./build/VoidLink.xcarchive/Products/Applications/VoidLink.app ./build/IPA/Payload/VoidLink.app

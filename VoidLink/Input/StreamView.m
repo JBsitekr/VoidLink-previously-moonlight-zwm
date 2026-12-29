@@ -421,13 +421,13 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
 }
 
 static CGFloat TapKeyboardLift(CGRect video, CGFloat tapY, CGFloat keyboardTop,
-                               CGFloat safeTop, CGFloat marginRatio) {
+                               CGFloat safeTop, CGFloat margin) {
     CGFloat bottom = CGRectGetMaxY(video);
     if (CGRectIsEmpty(video) || bottom <= keyboardTop) return 0;
 
     CGFloat height = CGRectGetHeight(video);
     CGFloat target = MIN(bottom, MAX(CGRectGetMinY(video), tapY));
-    CGFloat lift = MAX(0, MIN(bottom, target + height * marginRatio) - keyboardTop);
+    CGFloat lift = MAX(0, MIN(bottom, target + margin) - keyboardTop);
     // Prefer keeping the entire video visible when it fits. For taller streams
     // the input location takes priority, even if the top has to be clipped.
     if (height <= keyboardTop - safeTop) {
@@ -472,7 +472,7 @@ static CGFloat TapKeyboardLift(CGRect video, CGFloat tapY, CGFloat keyboardTop,
 
     CGFloat safeTop = CGRectGetMinY(container.bounds) + container.safeAreaInsets.top;
     CGFloat lift = TapKeyboardLift(keyboardBaselineVideoRect, keyboardTapY, keyboardTop,
-                                   safeTop, useDesignated ? 0.1 : 0.15);
+                                   safeTop, MIN(CGRectGetHeight(keyboardBaselineVideoRect), CGRectGetHeight(bounds)) * (useDesignated ? 0.1 : 0.15));
     CGRect lifted = CGRectOffset(_originalFrame, 0, -lift);
     if (CGRectEqualToRect(self.frame, lifted)) return;
     self.frame = lifted;
@@ -1657,6 +1657,7 @@ static CGFloat previousRollAngle = 0;
 #if TARGET_OS_TV
     return;
 #else
+    [IMEHelper commitHangul];
     // if (@available(iOS 13.4, *)) {
     // cancel restriction of native touch for iOS13.3 & lower
     if (touchMode == TouchModeNativeOnly) {
