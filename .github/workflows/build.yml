@@ -6,14 +6,21 @@ on:
 
 jobs:
   sim:
-    runs-on: macos-latest
-    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-26-intel, macos-26, macos-15] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26.*.app | sort -V | tail -1)"
       - run: bash .simtest/run.sh
   compile:
-    runs-on: macos-latest
-    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-26-intel, macos-26] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with: { submodules: recursive }

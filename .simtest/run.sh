@@ -2,7 +2,7 @@ set -e
 cd "$(dirname "$0")"; SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
 defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
 xcrun simctl list runtimes | grep iOS
-mk() { mkdir -p out/$1/T.app; cp $2 out/$1/IMEHelper.swift; xcrun swiftc -swift-version 5 $3 -sdk $SDK -target arm64-apple-ios17.0-simulator main.swift out/$1/IMEHelper.swift -o out/$1/T.app/T
+mk() { mkdir -p out/$1/T.app; cp $2 out/$1/IMEHelper.swift; xcrun swiftc -swift-version 5 $3 -sdk $SDK -target $(uname -m)-apple-ios17.0-simulator main.swift out/$1/IMEHelper.swift -o out/$1/T.app/T
 cat > out/$1/T.app/Info.plist <<P
 <?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>test.sim.$1</string><key>CFBundleExecutable</key><string>T</string><key>CFBundleName</key><string>T</string><key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1</string><key>CFBundlePackageType</key><string>APPL</string><key>UILaunchScreen</key><dict/><key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array><key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict><key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeRight</string></array></dict></plist>
 P
