@@ -38,13 +38,13 @@ class StreamVC: UIViewController {
         lastLandscape = l
     }
     func open() { view.addSubview(field); IMEHelper.resetTextField(field); field.becomeFirstResponder() }
-    let out = UILabel(), tab = UIButton(type: .system)
+    let outLabel = UILabel(), tabButton = UIButton(type: .system)
     func uiTest() {
-        out.frame = CGRect(x: 10, y: 180, width: 380, height: 60); out.accessibilityIdentifier = "out"; out.numberOfLines = 0; out.text = "-"
-        tab.frame = CGRect(x: 10, y: 110, width: 200, height: 50); tab.setTitle("SENDTAB", for: .normal)
-        tab.addAction(UIAction { [weak self] _ in self?.otherInput("TAB") }, for: .touchDown)
-        view.addSubview(out); view.addSubview(tab); IMEHelper.resetTextField(field); field.becomeFirstResponder()
-        Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { _ in lock.lock(); self.out.text = "sent: " + sent.joined(separator: " | "); lock.unlock() }
+        outLabel.frame = CGRect(x: 10, y: 180, width: 380, height: 60); outLabel.accessibilityIdentifier = "out"; outLabel.numberOfLines = 0; outLabel.text = "-"
+        tabButton.frame = CGRect(x: 10, y: 110, width: 200, height: 50); tabButton.setTitle("SENDTAB", for: .normal)
+        tabButton.addAction(UIAction { [weak self] _ in self?.otherInput("TAB") }, for: .touchDown)
+        view.addSubview(outLabel); view.addSubview(tabButton); IMEHelper.resetTextField(field); field.becomeFirstResponder()
+        Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { _ in lock.lock(); self.outLabel.text = "sent: " + sent.joined(separator: " | "); lock.unlock() }
     }
     func type(_ s: String) { field.insertText(s) }
     func rotate(_ m: UIInterfaceOrientationMask) { view.window!.windowScene!.requestGeometryUpdate(.iOS(interfaceOrientations: m)) { log("  rotate error \($0)") } }
