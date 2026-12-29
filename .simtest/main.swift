@@ -8,7 +8,10 @@ func LiSendUtf8TextEvent(_ p: UnsafePointer<CChar>, _ n: UInt32) -> Int32 { rec(
 struct KeyEvent { var keycode: UInt16 = 0, modifierKeycode: UInt16 = 0, modifier: UInt8 = 0 }
 enum KeyboardSupport { static func translateKeyEvent(_ c: UInt16, with: UIKeyModifierFlags) -> KeyEvent {
     c < 128 ? KeyEvent(keycode: (0x61...0x7A).contains(c) ? c - 32 : c) : KeyEvent() } }
-class KeyboardInputField: UITextField {}
+class KeyboardInputField: UITextField {
+    override var textInputContextIdentifier: String? { "k" }
+    override var textInputMode: UITextInputMode? { UITextInputMode.activeInputModes.first { $0.primaryLanguage?.hasPrefix("ko") == true } ?? super.textInputMode }
+}
 class InputAccessoryBar: UIView { var hasLockedKeys = false }
 func log(_ s: String) { print("SIM " + s); fflush(stdout) }
 func after(_ t: Double, _ f: @escaping () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + t, execute: f) }
@@ -44,10 +47,10 @@ class StreamVC: UIViewController {
         tabButton.frame = CGRect(x: 10, y: 110, width: 200, height: 50); tabButton.setTitle("SENDTAB", for: .normal)
         tabButton.addAction(UIAction { [weak self] _ in self?.otherInput("TAB") }, for: .touchDown)
         view.addSubview(outLabel); view.addSubview(tabButton); IMEHelper.resetTextField(field); field.becomeFirstResponder()
-        Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { _ in lock.lock(); self.outLabel.text = "sent: " + sent.joined(separator: " | "); lock.unlock() }
+        Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { _ in lock.lock(); self.outLabel.text = "modes \(UITextInputMode.activeInputModes.compactMap(\.primaryLanguage)) sent: " + sent.joined(separator: " | "); lock.unlock() }
     }
     func type(_ s: String) { field.insertText(s) }
-    func rotate(_ m: UIInterfaceOrientationMask) { view.window!.windowScene!.requestGeometryUpdate(.iOS(interfaceOrientations: m)) { log("  rotate error \($0)") } }
+    func rotate(_ m: UIInterfaceOrientationMask) { (UIApplication.shared.connectedScenes.first as! UIWindowScene).requestGeometryUpdate(.iOS(interfaceOrientations: m)) { log("  rotate error \($0)") } }
     func otherInput(_ name: String) {
         #if FIXED
         IMEHelper.commitHangul()
@@ -90,9 +93,9 @@ class Scene: UIResponder, UIWindowSceneDelegate {
         step(8) { log("ROTATE portrait, keyboard open"); v.rotate(.portrait) }
         step(2) { log("CLOSE"); v.field.resignFirstResponder() }
         step(4) { log("PRESENT fullscreen"); let f = Full(); f.modalPresentationStyle = .fullScreen; v.present(f, animated: false) }
-        step(8) { log("ROTATE landscape under fullscreen"); v.rotate(.landscapeRight); v.presentedViewController?.view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) }
-        step(6) { log("DISMISS"); v.dismiss(animated: false) }
-        step(0) { log("FINAL stream size \(v.view.bounds.size)"); exit(0) }
+        step(8) { log("ROTATE landscape under fullscreen"); v.rotate(.landscapeRight) }
+        step(6) { log("  under: stream size \(v.view.bounds.size) screen \(v.presentedViewController?.view.bounds.size ?? .zero)"); log("DISMISS"); v.dismiss(animated: false) }
+        t += 4; step(0) { log("FINAL stream size \(v.view.bounds.size)"); exit(0) }
     }
 }
 UIApplicationMain(CommandLine.argc, CommandLine.unsafeArgv, nil, NSStringFromClass(App.self))

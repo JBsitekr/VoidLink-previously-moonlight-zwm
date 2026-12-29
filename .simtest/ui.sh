@@ -1,9 +1,18 @@
 # Taps the real iOS Korean keyboard with XCUITest
 U=$1; brew install xcodegen >/dev/null 2>&1; xcodegen --version
-xcrun simctl spawn $U defaults write -g AppleKeyboards -array "ko_KR@sw=Korean;hw=Automatic" "en_US@sw=QWERTY;hw=Automatic"
-xcrun simctl spawn $U defaults write -g AppleLanguages -array ko-KR; xcrun simctl spawn $U defaults write -g AppleLocale ko_KR
-xcrun simctl spawn $U defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
-xcrun simctl shutdown $U; xcrun simctl boot $U; xcrun simctl bootstatus $U >/dev/null; sleep 40
+xcrun simctl shutdown $U; sleep 5
+P=~/Library/Developer/CoreSimulator/Devices/$U/data/Library/Preferences; mkdir -p $P
+python3 - "$P" <<'Y'
+import plistlib,sys,os
+def up(n,d):
+    f=os.path.join(sys.argv[1],n); c=plistlib.load(open(f,'rb')) if os.path.exists(f) else {}
+    print(n,{k:c.get(k) for k in d}); c.update(d); plistlib.dump(c,open(f,'wb'),fmt=plistlib.FMT_BINARY)
+ko="ko_KR@sw=Korean;hw=Automatic"
+up('.GlobalPreferences.plist',{'AppleKeyboards':[ko,"en_US@sw=QWERTY;hw=Automatic"],'AppleKeyboardsExpanded':1,'AppleLanguages':['ko-KR'],'AppleLocale':'ko_KR'})
+up('com.apple.keyboard.preferences.plist',{'DidShowContinuousPathIntroduction':True,'KeyboardLastUsed':ko,'KeyboardLastChosen':ko,'KeyboardsCurrentAndNext':[ko]})
+Y
+xcrun simctl boot $U; xcrun simctl bootstatus $U >/dev/null; sleep 40
+xcrun simctl spawn $U defaults read -g AppleKeyboards
 for v in old new; do
   rm -rf ui-$v; mkdir -p ui-$v/App ui-$v/Tests; cp main.swift out/$v/IMEHelper.swift ui-$v/App/; cp UITests.swift ui-$v/Tests/
   F=""; [ $v = new ] && F=FIXED
